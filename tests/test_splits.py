@@ -29,6 +29,15 @@ def test_groups_stay_in_one_split_and_eval_text_never_appears_in_train():
     assert splits["test"] and splits["dev"]
 
 
+def test_eval_shares_follow_85_5_10_and_oversized_groups_train():
+    rows = corpus(n_groups=400)
+    rows += [row(10**6 + k, f"wawa {word(k)} kako", "huge") for k in range(800)]  # 40% of the cell
+    splits, _ = make_splits(rows, "seed")
+    total = sum(r["duration"] for r in rows)
+    share = {s: sum(r["duration"] for r in splits[s]) / total for s in splits}
+    assert 0.09 <= share["test"] <= 0.125 and 0.045 <= share["dev"] <= 0.0625
+    assert "huge" in {r["group"] for r in splits["train"]}
+
 def test_short_and_single_word_clips_never_reach_eval():
     rows = corpus()
     rows += [row(10**6 + i, "tayni", f"g{i}", duration=1.0) for i in range(200)]

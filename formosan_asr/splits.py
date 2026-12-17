@@ -5,7 +5,9 @@
 Rules (docs/asr-plan.md):
 - Splits are made per language and corpus by recording group, so clips cut
   from one recording or lesson stay together.
-- Dev and test get about 5% of each corpus, within per-corpus time bounds.
+- Each corpus gives about 10% to test and 5% to dev (85/5/10), so every
+  language is tested on every corpus it trains on, in proportion.
+  A recording group that would overshoot a target stays in training.
 - No dev or test sentence appears in training for that language: training
   rows with the same normalized text are dropped, and test text is removed
   from dev the same way.
@@ -27,10 +29,9 @@ MIN_SECONDS, MAX_SECONDS = 0.4, 30.0
 MAX_CHARS_PER_SECOND = 25.0
 SLOW_CHARS_PER_SECOND, SLOW_MIN_SECONDS = 1.0, 4.0
 SHORT_SECONDS = 2.0
-EVAL_FRACTION = 0.05
-# Seconds of dev and test per language and corpus: (minimum, maximum).
-TEST_BOUNDS = (600.0, 3600.0)
-DEV_BOUNDS = (300.0, 1800.0)
+# Per language and corpus: (fraction, minimum seconds, maximum fraction for small corpora).
+EVAL_TARGETS = (("test", 0.10, 900.0, 0.20), ("dev", 0.05, 600.0, 0.10))
+OVERSHOOT = 1.25
 MIN_CHAR_COUNT = 20
 SPLITS = ("train", "dev", "test")
 
@@ -90,13 +91,13 @@ def assign_groups(rows: list[dict], seed: str) -> dict[str, str]:
     groups = sorted(seconds, key=lambda g: stable_order(g, seed))
     total = sum(seconds.values())
     split_of = {}
-    for split, bounds in (("test", TEST_BOUNDS), ("dev", DEV_BOUNDS)):
-        target = min(max(EVAL_FRACTION * total, bounds[0]), bounds[1])
-        # Leave most of a small corpus for training.
-        target = min(target, 0.2 * total)
+    for split, fraction, floor, cap in EVAL_TARGETS:
+        target = min(max(fraction * total, floor), cap * total)
         taken = 0.0
         for group in groups:
-            if group in split_of or taken >= target:
+            if taken >= target:
+                break
+            if group in split_of or taken + seconds[group] > OVERSHOOT * target:
                 continue
             split_of[group] = split
             taken += seconds[group]
