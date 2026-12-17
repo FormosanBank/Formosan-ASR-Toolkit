@@ -1,0 +1,10 @@
+# Training and evaluation environment (conda env `formosan_asr` on Andromeda; see slurm/setup_env.sl).
+torch==2.8.0
+transformers==4.57.1
+accelerate==1.10.1
+soundfile==0.13.1
+soxr==0.5.0.post1
+jiwer==4.0.0
+pyctcdecode==0.5.0
+https://github.com/kpu/kenlm/archive/master.zip
+numpy<2.3
