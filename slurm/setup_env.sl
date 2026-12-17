@@ -13,7 +13,7 @@ module purge
 module load miniconda
 TOOLKIT="${TOOLKIT:-$SLURM_SUBMIT_DIR}"
 # KenLM is compiled with conda's C++ compiler: the system g++ is older than the libstdc++ conda's Boost needs.
-conda create -y -q -n formosan_asr -c conda-forge python=3.11 "libsndfile>=1.2" cmake make cxx-compiler libboost-devel zlib bzip2 xz eigen
+conda create -y -q -n formosan_asr -c conda-forge python=3.11 "libsndfile>=1.2" cmake make cxx-compiler ffmpeg libboost-devel zlib bzip2 xz eigen
 conda activate formosan_asr
 pip install -q -r "$TOOLKIT/requirements.txt"
 # lmplz: build KenLM's binaries into the env.

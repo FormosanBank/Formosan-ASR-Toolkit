@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 from pathlib import Path
@@ -39,7 +40,10 @@ def segment_bounds(file_seconds: float, start: float | None, end: float | None) 
 
 
 def load_16k(path: str, start: float | None, end: float | None) -> np.ndarray:
-    info = sf.info(path)
+    try:
+        info = sf.info(path)
+    except sf.LibsndfileError:
+        return load_16k_ffmpeg(path, start, end)
     bounds = segment_bounds(info.duration, start, end)
     if bounds is None:
         raise ValueError(f"offsets {start}-{end} don't fit a {info.duration:.2f}s file")
@@ -49,6 +53,17 @@ def load_16k(path: str, start: float | None, end: float | None) -> np.ndarray:
     if rate != SAMPLE_RATE:
         audio = soxr.resample(audio, rate, SAMPLE_RATE)
     return audio.astype(np.float32)
+
+
+def load_16k_ffmpeg(path: str, start: float | None, end: float | None) -> np.ndarray:
+    """Formats libsndfile can't read (ILRDF has webm and mp4 clips), decoded whole by ffmpeg."""
+    command = ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", path, "-f", "f32le", "-ac", "1", "-ar", str(SAMPLE_RATE), "-"]
+    audio = np.frombuffer(subprocess.run(command, capture_output=True, check=True).stdout, dtype=np.float32)
+    bounds = segment_bounds(len(audio) / SAMPLE_RATE, start, end)
+    if bounds is None:
+        raise ValueError(f"offsets {start}-{end} don't fit a {len(audio) / SAMPLE_RATE:.2f}s file")
+    first, last = (round(t * SAMPLE_RATE) for t in bounds)
+    return audio[first:last].copy()
 
 
 def output_path(out: Path, utt: Utterance) -> Path:
