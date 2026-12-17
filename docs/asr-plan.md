@@ -108,7 +108,7 @@ Written 2026-12-17 from an audit of Andromeda, Hugging Face and the FormosanBank
 - Model choice changed: omniASR checkpoints only load in fairseq2, so the first runs fine-tune MMS-1B-all (adapters dropped) and w2v-BERT 2.0 with CTC on all 15 languages. Those two runs are the bake-off. omniASR CTC 1B stays the next candidate.
 - `data/v1` was built from FormosanBank 1ab2bb9d:
   - 559,422 utterances. 1,880 failed to decode, mostly ePark clips shorter than their XML offsets and 87 unreadable ILRDF mp3s.
-  - After filtering: 603 h of training data, 17 h of dev and 29 h of test.
+  - After filtering, split 85/5/10 within every language and corpus: 548 h of training data, 29 h of dev and 57 h of test. Every corpus a language trains on is also in its dev and test.
   - Every language has 19 to 75 training hours and about 1 to 4 test hours.
   - The vocabulary has 39 symbols.
 - The largest exclusions:

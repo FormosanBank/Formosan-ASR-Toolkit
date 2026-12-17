@@ -13,7 +13,7 @@ Speech recognition for the Formosan languages, built from FormosanBank audio. Th
 | Fine-tune one CTC model on all languages | `formosan_asr/train.py` | `best/`, checkpoints |
 | CER and WER per language and corpus, greedy and with the LM | `formosan_asr/evaluate.py` | `eval/metrics.json`, `predictions.jsonl` |
 
-Test text never appears in dev or train, and dev text never appears in train. Splits group clips by source recording.
+Test text never appears in dev or train, and dev text never appears in train. Splits group clips by source recording and take about 85/5/10 of every language and corpus.
 
 ## Andromeda
 
