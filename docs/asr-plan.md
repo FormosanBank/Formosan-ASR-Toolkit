@@ -1,6 +1,6 @@
 # Formosan ASR plan
 
-Written 2026-12-17 from an audit of Andromeda, Hugging Face and the FormosanBank repo. Status: awaiting Hunter's approval of the exclusions and folder retirement. Nothing has been downloaded, moved, deleted or trained yet.
+Written 2026-12-17 from an audit of Andromeda, Hugging Face and the FormosanBank repo. Status on 2026-12-17: approved and built. See "What was built" at the end; the sections before it are the original audit and plan.
 
 ## Audio we have (verified)
 - Public FormosanBank audio on Hugging Face (licensed, versioned, dialect-labeled): 724 h transcribed. ePark has 476 h (CC BY-NC-SA), ILRDF dictionaries 206 h, the NTU Formosan Corpus 21 h, NTU Paiwan ASR 13 h, Wilang Yutas videos 7 h, Yedda Palemeq 1 h.
@@ -44,19 +44,16 @@ Written 2026-12-17 from an audit of Andromeda, Hugging Face and the FormosanBank
 
 ## Folder layout (one source of truth)
 - Shared root: `/projects/prudlab/formosan_asr/`
-  - `sources/formosanbank/<dataset>@<revision>/`: read-only Hugging Face downloads.
-  - `sources/private/{bible,collart,ilrdf_youtube}/`: moved out of the current trees, read-only.
-  - `audio_16k/`: one derived 16 kHz mono copy, keyed by audio hash.
-  - `manifests/v1/`: one row per utterance. Fields: language, dialect, corpus, recording group, duration, hash, raw and normalized text, status, and the reason for any exclusion.
-  - `splits/v1/`: frozen, with checksums.
-  - `reports/`
-- Code: a new Formosan-ASR-Toolkit git repo, deployed with `git pull` as the MT toolkit is. Runs go in `/scratch/scheppat/projects/asr/`.
-- Retire once Hunter approves, about 800 GB:
-  - `hunter_formosan_audio*` and the TACL derived packs.
-  - Scratch `tacl_formosan_asr` (419 GB).
-  - `asr_transfer` (168 GB), keeping the final EMNLP results.
-  - The YouTube salvage folders (about 70 GB).
-  - Eric's two folders (340 GB) are his to decide.
+  - `sources/formosanbank/`: FormosanBank checkout with its audio, downloaded by FormosanBank's own downloader at the revisions pinned in `audio_sources.json`. Read-only.
+  - `sources/private/{bible,collart_zeitoun,xuan,ilrdf_youtube}/`: private audio moved out of the old trees. Read-only.
+  - `data/v1/`: `audio_16k/` (16 kHz mono FLAC), `manifest.jsonl` (one row per utterance, with the reason for any exclusion), `splits/`, `lm/` and `SHA256SUMS`.
+  - `legacy/`: June and July audio admin notes.
+- Code: the Formosan-ASR-Toolkit repo at `~/workspace/projects/asr/Formosan-ASR-Toolkit`. Runs and logs go in `/scratch/scheppat/projects/asr/`.
+- Retired on 2026-12-17 (lists and log in `/scratch/scheppat/archive/cleanup_manifests/20261217_mt_asr_reorg/`):
+  - TACL and EMNLP model weights; results and predictions were kept, along with the pan-Formosan TACL weights.
+  - Old copies of public audio in `hunter_formosan_audio*`. `ePark3` and `ILRDF` hold Eric's files, so they were left alone.
+  - The YouTube derived audio. Code and reports were moved to `/scratch/scheppat/projects/legacy/youtube_2026_07/`.
+  - Intermediate NLLB and fairseq checkpoints; the final checkpoint of each run was kept.
 
 ## Manifest and split rules
 - Text: start from FormosanBank's standardized FORM text. Apply Unicode NFC, lowercase, use one apostrophe and glottal-stop convention, and strip punctuation. Keep the raw text alongside.
@@ -76,7 +73,7 @@ Written 2026-12-17 from an audit of Andromeda, Hugging Face and the FormosanBank
   - MMS-1B-all covers only Amis and Yami, and it is non-commercial.
 - Plan:
   - Fine-tune omniASR CTC 1B into one pan-Formosan model, with language-balanced sampling and one shared character set. Move to 3B only if the bake-off shows a clear gain.
-  - Add a 5-gram language model for each language, built from FormosanBank text with test sentences removed.
+  - Add a 4-gram language model for each language, built from FormosanBank text with test sentences removed.
   - Fine-tune a separate model for a language only where it beats the shared model on validation.
 - Bake-off first, on Amis, Paiwan and Saaroa with the new splits:
   - Fine-tune XLS-R 53 (the summer baseline), w2v-BERT 2.0, MMS-1B-all, omniASR CTC 1B, and Whisper large-v3-turbo.
@@ -106,3 +103,17 @@ Written 2026-12-17 from an audit of Andromeda, Hugging Face and the FormosanBank
 - License: CC BY-NC-SA 4.0, because ePark requires share-alike.
 - Model card: CER and WER per language and domain, how the test sets were built, training data with pinned revisions, and inference examples with and without the language model.
 - Publish the manifests and splits (not audio) as a dataset so the results can be reproduced.
+
+## What was built (2026-12-17)
+- Model choice changed: omniASR checkpoints only load in fairseq2, so the first runs fine-tune MMS-1B-all (adapters dropped) and w2v-BERT 2.0 with CTC on all 15 languages. Those two runs are the bake-off. omniASR CTC 1B stays the next candidate.
+- `data/v1` was built from FormosanBank 1ab2bb9d:
+  - 559,422 utterances. 1,880 failed to decode, mostly ePark clips shorter than their XML offsets and 87 unreadable ILRDF mp3s.
+  - After filtering: 603 h of training data, 17 h of dev and 29 h of test.
+  - Every language has 19 to 75 training hours and about 1 to 4 test hours.
+  - The vocabulary has 39 symbols.
+- The largest exclusions:
+  - Clips over 30 s: 35 h, mostly NTU recordings. Segmenting them is future work.
+  - Duplicate audio with conflicting text: 8 h.
+  - Text containing digits: 7 h.
+  - Sentences that also appear in eval: 6 h.
+  - Wilang Yutas, quarantined: 4 h.
