@@ -12,6 +12,7 @@ Speech recognition for the Formosan languages, built from FormosanBank audio. Th
 | Per-language 4-gram LMs without dev or test text | `formosan_asr/lm.py` | `lm/<lang>.arpa` |
 | Fine-tune one CTC model on all languages | `formosan_asr/train.py` | `best/`, checkpoints |
 | CER and WER per language and corpus, greedy and with the LM | `formosan_asr/evaluate.py` | `eval/metrics.json`, `predictions.jsonl` |
+| Package the model, LMs and model card for Hugging Face | `formosan_asr/publish.py` | a model repo folder; `--push` uploads it |
 
 Test text never appears in dev or train, and dev text never appears in train. Splits group clips by source recording and take about 85/5/10 of every language and corpus.
 
@@ -40,3 +41,5 @@ CONFIG=configs/mms-1b-all.json slurm/submit_experiment.sh
 uv venv && uv pip install -r requirements.txt ruff pytest
 .venv/bin/ruff check . && .venv/bin/pytest -q
 ```
+
+The Hugging Face Space [FormosanBank/formosan-asr](https://huggingface.co/spaces/FormosanBank/formosan-asr) is built from `space/`. Deploy it with `hf upload FormosanBank/formosan-asr space . --repo-type space` after the model is published.
