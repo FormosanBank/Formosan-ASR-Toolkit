@@ -2,6 +2,7 @@
 #SBATCH --job-name=asr_train
 #SBATCH --partition=medium
 #SBATCH --time=2-00:00:00
+#SBATCH --ntasks=1
 #SBATCH --gres=gpu:1
 #SBATCH --constraint=vr40g|vr80g|vr144g
 #SBATCH --cpus-per-task=8

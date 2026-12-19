@@ -2,6 +2,7 @@
 #SBATCH --job-name=asr_evaluate
 #SBATCH --partition=short
 #SBATCH --time=08:00:00
+#SBATCH --ntasks=1
 #SBATCH --gres=gpu:1
 #SBATCH --constraint=vr40g|vr80g|vr144g
 #SBATCH --cpus-per-task=8
