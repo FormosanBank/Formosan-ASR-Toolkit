@@ -6,9 +6,7 @@
 #   module load miniconda && conda activate formosan_asr
 #   CONFIG=configs/mms-1b-all.json slurm/smoke_test.sh
 #
-# Uses a high-priority partition so it starts quickly: SMOKE_PARTITION, default
-# interactive (one A100 40 GB, 64 GB RAM per user); interactivegpu is an L40S node
-# with a one-hour limit.
+# Uses the interactive partition (one GPU, 64 GB per user) so it starts quickly.
 # Jobs run one after another; check the logs it prints when they finish.
 set -euo pipefail
 TOOLKIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,7 +14,6 @@ CONFIG="$(cd "$TOOLKIT" && realpath "${CONFIG:?set CONFIG to a file in configs/}
 SOURCE_DATA="${ASR_ROOT:-/projects/prudlab/formosan_asr}/data/${DATA_VERSION:-v1}"
 SMOKE_ROOT="${ASR_SCRATCH:-/scratch/$USER/projects/asr}/smoke"
 SMOKE_DATA="$SMOKE_ROOT/data/v1"
-PARTITION="${SMOKE_PARTITION:-interactive}"
 NAME="$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['name'])" "$CONFIG")"
 
 mkdir -p "$SMOKE_DATA/splits"
@@ -44,6 +41,6 @@ PY
 
 # Runs and logs go to the usual scratch folders under the name <config>-smoke.
 CONFIG="$SMOKE_ROOT/$NAME-smoke.json" ASR_ROOT="$SMOKE_ROOT" DATA_VERSION=v1 \
-  TRAIN_PARTITION="$PARTITION" TRAIN_TIME=01:00:00 SBATCH_PARTITION="$PARTITION" \
+  TRAIN_PARTITION=interactive TRAIN_TIME=01:00:00 SBATCH_PARTITION=interactive \
   SBATCH_TIMELIMIT=01:00:00 SBATCH_MEM_PER_NODE=64G SEGMENTS=2 \
   "$TOOLKIT/slurm/submit_experiment.sh"
