@@ -30,7 +30,9 @@ mkdir -p "$RUN_DIR" "$LOGS" "$ASR_SCRATCH/manifests"
 cp "$CONFIG" "$RUN_DIR/config.json"
 
 export TOOLKIT CONFIG="$RUN_DIR/config.json" RUN_DIR ASR_ROOT ASR_SCRATCH DATA_VERSION
-train_args=(--partition="${TRAIN_PARTITION:-medium}" --time="${TRAIN_TIME:-2-00:00:00}")
+# On the command line because Andromeda sets SBATCH_EXPORT=none, which beats #SBATCH --export=ALL.
+common_args=(--export=ALL)
+train_args=("${common_args[@]}" --partition="${TRAIN_PARTITION:-medium}" --time="${TRAIN_TIME:-2-00:00:00}")
 [ -n "${TRAIN_CONSTRAINT:-}" ] && train_args+=(--constraint="$TRAIN_CONSTRAINT")
 jobs=()
 dependency=()
@@ -40,7 +42,7 @@ for segment in $(seq 1 "$SEGMENTS"); do
   jobs+=("$job")
   dependency=(--dependency="afterany:$job")
 done
-eval_job=$(sbatch --parsable "${dependency[@]}" --job-name="asr_${NAME}_eval" --output="$LOGS/%x-%j.out" \
+eval_job=$(sbatch --parsable "${common_args[@]}" "${dependency[@]}" --job-name="asr_${NAME}_eval" --output="$LOGS/%x-%j.out" \
   "$TOOLKIT/slurm/evaluate.sl")
 
 python - "$ASR_SCRATCH/manifests/submission_${NAME}_${RUN_STAMP}.json" <<PY

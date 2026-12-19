@@ -30,6 +30,7 @@ sbatch slurm/setup_env.sl            # once: conda env formosan_asr, with KenLM 
 sbatch slurm/fetch_formosanbank.sl   # FormosanBank main, with its audio
 sbatch slurm/prepare_data.sl         # data/v1: audio, manifest, splits, LMs, SHA256SUMS
 module load miniconda && conda activate formosan_asr
+CONFIG=configs/mms-1b-all.json slurm/smoke_test.sh   # before every real run: tiny end-to-end run
 CONFIG=configs/mms-1b-all.json slurm/submit_experiment.sh
 ```
 
