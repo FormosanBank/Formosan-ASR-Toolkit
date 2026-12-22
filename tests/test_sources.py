@@ -1,6 +1,8 @@
 import json
 
-from formosan_asr.sources import audio_path, formosanbank_utterances, name_shard
+import pytest
+
+from formosan_asr.sources import audio_path, extra_utterances, formosanbank_utterances, name_shard
 
 XML = """<?xml version='1.0' encoding='UTF-8'?>
 <TEXT id="t" xml:lang="ami" dialect="Coastal" copyright="CC BY-NC-SA 4.0" audio="diarized">
@@ -47,3 +49,15 @@ def test_duplicate_xml_roots_are_read_once(tmp_path):
                "xml_root": "Corpora/ePark/XML/topic"}
     write_repo(tmp_path, [dataset, dict(dataset)])
     assert len(list(formosanbank_utterances(tmp_path))) == 2
+
+
+def test_extra_utterances_read_private_rows_and_name_the_bad_line(tmp_path):
+    row = {"utt_id": "f/1", "corpus": "Fieldwork", "language": "ami", "dialect": "Coastal", "license": "private",
+           "xml": "", "element_id": "1", "source_audio": "/a.wav", "start": None, "end": None,
+           "text_raw": "Tayni kako.", "group": "Fieldwork:1", "status": "ok"}
+    path = tmp_path / "private.jsonl"
+    path.write_text(json.dumps(row) + "\n")
+    assert [u.corpus for u in extra_utterances([path])] == ["Fieldwork"]
+    path.write_text(json.dumps(row) + "\n" + json.dumps({"utt_id": "f/2"}) + "\n")
+    with pytest.raises(ValueError, match="private.jsonl:2"):
+        list(extra_utterances([path]))

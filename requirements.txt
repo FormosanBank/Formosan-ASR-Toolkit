@@ -1,4 +1,4 @@
-# Training and evaluation environment (conda env `formosan_asr` on Andromeda; see slurm/setup_env.sl).
+# Training and evaluation environment (see scripts/setup_env.sh).
 torch==2.8.0
 transformers==4.57.1
 accelerate==1.10.1

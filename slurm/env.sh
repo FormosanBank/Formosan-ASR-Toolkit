@@ -8,10 +8,6 @@ module purge
 module load miniconda
 conda activate "${ASR_ENV:-formosan_asr}"
 
-export ASR_ROOT="${ASR_ROOT:-/projects/prudlab/formosan_asr}"
-export ASR_SCRATCH="${ASR_SCRATCH:-/scratch/$USER/projects/asr}"
-export DATA_VERSION="${DATA_VERSION:-v1}"
-export DATA="$ASR_ROOT/data/$DATA_VERSION"
-export FORMOSANBANK="$ASR_ROOT/sources/formosanbank"
+source "$TOOLKIT/slurm/paths.sh"
 export HF_HOME="$ASR_SCRATCH/.cache/huggingface"
 export PYTHONPATH="$TOOLKIT${PYTHONPATH:+:$PYTHONPATH}"

@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from urllib.parse import urlparse
 
-# Corpora kept out of training until their transcripts are repaired (see docs/asr-plan.md).
+# Corpora kept out of training until their transcripts are repaired (see docs/ARCHITECTURE.md).
 QUARANTINED = {
     "WilangYutasVideos": "transcripts leave out words the speaker said",
 }
@@ -152,3 +152,14 @@ def formosanbank_utterances(repo: Path) -> Iterator[Utterance]:
             continue
         seen.add(key)
         yield from dataset_utterances(dataset, repo)
+
+
+def extra_utterances(paths: list[Path]) -> Iterator[Utterance]:
+    """Private utterances listed in JSON Lines files, one ``Utterance`` per line."""
+    for path in paths:
+        with path.open(encoding="utf-8") as rows:
+            for number, line in enumerate(rows, 1):
+                try:
+                    yield Utterance(**json.loads(line))
+                except TypeError as error:
+                    raise ValueError(f"{path}:{number}: {error}") from error

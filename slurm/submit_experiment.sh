@@ -10,10 +10,7 @@
 set -euo pipefail
 TOOLKIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG="$(cd "$TOOLKIT" && realpath "${CONFIG:?set CONFIG to a file in configs/}")"
-ASR_ROOT="${ASR_ROOT:-/projects/prudlab/formosan_asr}"
-ASR_SCRATCH="${ASR_SCRATCH:-/scratch/$USER/projects/asr}"
-DATA_VERSION="${DATA_VERSION:-v1}"
-DATA="$ASR_ROOT/data/$DATA_VERSION"
+source "$TOOLKIT/slurm/paths.sh"
 NAME="$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['name'])" "$CONFIG")"
 RUN_STAMP="${RUN_STAMP:-$(date +%Y%m%d-%H%M%S)}"
 RUN_DIR="$ASR_SCRATCH/runs/$DATA_VERSION/${NAME}_$RUN_STAMP"
@@ -29,8 +26,8 @@ done
 mkdir -p "$RUN_DIR" "$LOGS" "$ASR_SCRATCH/manifests"
 cp "$CONFIG" "$RUN_DIR/config.json"
 
-export TOOLKIT CONFIG="$RUN_DIR/config.json" RUN_DIR ASR_ROOT ASR_SCRATCH DATA_VERSION
-# On the command line because Andromeda sets SBATCH_EXPORT=none, which beats #SBATCH --export=ALL.
+export TOOLKIT CONFIG="$RUN_DIR/config.json" RUN_DIR
+# On the command line because some clusters set SBATCH_EXPORT=none, which beats #SBATCH --export=ALL.
 common_args=(--export=ALL)
 train_args=("${common_args[@]}" --partition="${TRAIN_PARTITION:-medium}" --time="${TRAIN_TIME:-2-00:00:00}")
 [ -n "${TRAIN_CONSTRAINT:-}" ] && train_args+=(--constraint="$TRAIN_CONSTRAINT")

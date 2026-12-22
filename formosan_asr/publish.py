@@ -346,6 +346,9 @@ def main() -> None:
     parser.add_argument("--push", action="store_true", help="upload to the config's repo in MODELS")
     args = parser.parse_args()
 
+    prepared = json.loads((args.data / "prepare_summary.json").read_text())
+    if prepared.get("extra_sources"):
+        raise SystemExit(f"{args.data} includes private audio; only models trained on public data are published")
     config = json.loads((args.run / "config.json").read_text())
     repo_id = MODELS[config["name"]][0]
     metrics = json.loads((args.run / "eval" / "metrics.json").read_text())
@@ -378,7 +381,7 @@ def main() -> None:
     release = {
         "repo_id": repo_id,
         "run": args.run.name,
-        "formosanbank_commit": json.loads((args.data / "prepare_summary.json").read_text())["formosanbank_head"],
+        "formosanbank_commit": prepared["formosanbank_head"],
         "splits_sha256": hashlib.sha256(split_hashes.encode()).hexdigest(),
         "toolkit_commit": args.toolkit_commit,
         "config": config,

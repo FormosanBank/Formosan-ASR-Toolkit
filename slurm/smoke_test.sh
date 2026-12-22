@@ -11,8 +11,9 @@
 set -euo pipefail
 TOOLKIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG="$(cd "$TOOLKIT" && realpath "${CONFIG:?set CONFIG to a file in configs/}")"
-SOURCE_DATA="${ASR_ROOT:-/projects/prudlab/formosan_asr}/data/${DATA_VERSION:-v1}"
-SMOKE_ROOT="${ASR_SCRATCH:-/scratch/$USER/projects/asr}/smoke"
+source "$TOOLKIT/slurm/paths.sh"
+SOURCE_DATA="$DATA"
+SMOKE_ROOT="$ASR_SCRATCH/smoke"
 SMOKE_DATA="$SMOKE_ROOT/data/v1"
 NAME="$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['name'])" "$CONFIG")"
 

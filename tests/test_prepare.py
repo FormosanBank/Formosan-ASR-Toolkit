@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from formosan_asr.prepare import load_16k, segment_bounds
+from formosan_asr.prepare import check_same_sources, load_16k, segment_bounds
 
 
 def test_clip_that_matches_its_offsets_is_used_whole():
@@ -31,3 +31,14 @@ def test_formats_soundfile_cannot_read_are_decoded_with_ffmpeg(tmp_path):
     audio = load_16k(str(webm), 0.25, 0.75)
     assert abs(len(audio) - 8000) <= 1
     assert np.abs(audio).max() > 0.1
+
+
+def test_a_dataset_folder_accepts_only_the_sources_it_was_built_from(tmp_path):
+    summary = tmp_path / "prepare_summary.json"
+    check_same_sources(summary, {"formosanbank_head": "a", "extra_sources": []})
+    summary.write_text('{"formosanbank_head": "a"}')  # v1 predates extra_sources
+    check_same_sources(summary, {"formosanbank_head": "a", "extra_sources": []})
+    for sources in ({"formosanbank_head": "b", "extra_sources": []},
+                    {"formosanbank_head": "a", "extra_sources": [{"file": "x", "sha256": "y"}]}):
+        with pytest.raises(SystemExit):
+            check_same_sources(summary, sources)

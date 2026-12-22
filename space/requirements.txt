@@ -1,5 +1,4 @@
-torch
 transformers==4.57.1
 soxr
 pyctcdecode==0.5.0
-https://github.com/kpu/kenlm/archive/master.zip
+kenlm

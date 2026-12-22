@@ -1,16 +1,33 @@
-name: quality
+name: Quality
+
 on:
   push:
     branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - run: pip install ruff pytest numpy soundfile soxr jiwer && pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - run: ruff check .
-      - run: pytest -q
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Check public release boundary
+        run: python scripts/check_public_release.py
+      - name: Lint
+        run: ruff check .
+      - name: Test
+        run: pytest -q
+      - name: Check shell syntax
+        run: bash -n build_data.sh scripts/*.sh slurm/*.sh slurm/*.sl

@@ -4,7 +4,9 @@
 
 Source audio is never modified. Offsets in the XML are applied when they select
 part of a longer file; clips that already match their offsets are used whole.
-Rerunning reuses FLACs that already exist.
+Rerunning reuses FLACs that already exist, so a dataset folder is tied to one
+FormosanBank commit. ``--extra`` adds private utterances from JSON Lines files
+with the fields of ``sources.Utterance``.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ import numpy as np
 import soundfile as sf
 import soxr
 
-from formosan_asr.sources import Utterance, formosanbank_utterances
+from formosan_asr.sources import Utterance, extra_utterances, formosanbank_utterances
 
 SAMPLE_RATE = 16_000
 # A clip whose length is within this many seconds of its XML span is already cut.
@@ -94,14 +96,29 @@ def process(args: tuple[Utterance, Path]) -> dict:
     return row
 
 
+def check_same_sources(summary_path: Path, sources: dict) -> None:
+    """Refuse to mix FLACs cut from different source versions in one dataset folder."""
+    if not summary_path.exists():
+        return
+    built = json.loads(summary_path.read_text())
+    if any(built.get(key, []) != value for key, value in sources.items()):
+        raise SystemExit(f"{summary_path.parent} was built from other sources; use a new --version")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--formosanbank", type=Path, required=True, help="FormosanBank checkout with audio downloaded")
     parser.add_argument("--out", type=Path, required=True, help="dataset version folder, e.g. .../data/v1")
+    parser.add_argument("--extra", type=Path, action="append", default=[], help="JSON Lines of private utterances")
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args()
 
-    utterances = list(formosanbank_utterances(args.formosanbank))
+    commit = subprocess.run(["git", "-C", str(args.formosanbank), "rev-parse", "HEAD"], capture_output=True,
+                            text=True, check=True).stdout.strip()
+    extra = [{"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()} for path in args.extra]
+    sources = {"formosanbank_head": commit, "extra_sources": extra}
+    check_same_sources(args.out / "prepare_summary.json", sources)
+    utterances = [*formosanbank_utterances(args.formosanbank), *extra_utterances(args.extra)]
     args.out.mkdir(parents=True, exist_ok=True)
     manifest = args.out / "manifest.jsonl"
     errors = 0
@@ -111,8 +128,7 @@ def main() -> None:
             out.write(json.dumps(row, ensure_ascii=False) + "\n")
             if i % 20_000 == 0:
                 print(f"{i}/{len(utterances)} utterances, {errors} errors", flush=True)
-    commit = (args.formosanbank / ".git/HEAD").read_text().strip() if (args.formosanbank / ".git/HEAD").exists() else ""
-    summary = {"utterances": len(utterances), "errors": errors, "formosanbank_head": commit}
+    summary = {"utterances": len(utterances), "errors": errors, **sources}
     (args.out / "prepare_summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     print(json.dumps(summary))
 

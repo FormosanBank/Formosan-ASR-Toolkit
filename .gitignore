@@ -1,5 +1,26 @@
-__pycache__/
+# Environments and credentials
 .venv/
+.env*
+uv.lock
+
+# This cluster's paths, and private inputs
+slurm/site.env
+private/
+
+# Audio, datasets and run outputs
+Corpora/
+data/
+logs/
+runs/
+sources/
+*.arpa
+*.flac
+*.safetensors
+*.out
+
+# Clutter
+__pycache__/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+.DS_Store

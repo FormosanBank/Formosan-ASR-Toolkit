@@ -2,7 +2,7 @@
 
     python -m formosan_asr.splits --data DATA/v1
 
-Rules (docs/asr-plan.md):
+Rules (docs/ARCHITECTURE.md):
 - Splits are made per language and corpus by recording group, so clips cut
   from one recording or lesson stay together.
 - Each corpus gives about 10% to test and 5% to dev (85/5/10), so every

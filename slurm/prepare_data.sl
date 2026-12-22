@@ -1,16 +1,14 @@
 #!/bin/bash
-#SBATCH --job-name=asr_prepare_data
+#SBATCH --job-name=asr_build_data
 #SBATCH --partition=short
 #SBATCH --time=12:00:00
+#SBATCH --ntasks=1
 #SBATCH --cpus-per-task=32
 #SBATCH --mem=64G
 #SBATCH --output=%x-%j.out
-# Builds $DATA: 16 kHz FLACs and manifest, frozen splits and vocab, then the n-gram LMs.
-# Run from the toolkit root: sbatch slurm/prepare_data.sl
+# Runs build_data.sh into $ASR_ROOT. Extra options are passed on:
+#   sbatch --export=ALL slurm/prepare_data.sl --version v2 --commit main
 set -euo pipefail
 TOOLKIT="${TOOLKIT:-$SLURM_SUBMIT_DIR}"
 source "$TOOLKIT/slurm/env.sh"
-python -m formosan_asr.prepare --formosanbank "$FORMOSANBANK" --out "$DATA" --workers "$SLURM_CPUS_PER_TASK"
-python -m formosan_asr.splits --data "$DATA"
-python -m formosan_asr.lm --formosanbank "$FORMOSANBANK" --data "$DATA"
-(cd "$DATA" && find splits lm -type f -name "*.json*" -o -name "*.arpa" | sort | xargs sha256sum > SHA256SUMS)
+"$TOOLKIT/build_data.sh" --root "$ASR_ROOT" --workers "$SLURM_CPUS_PER_TASK" "$@"
