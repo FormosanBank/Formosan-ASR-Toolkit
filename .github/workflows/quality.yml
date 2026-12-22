@@ -11,6 +11,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install ruff pytest numpy soundfile soxr && pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install ruff pytest numpy soundfile soxr jiwer && pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: ruff check .
       - run: pytest -q

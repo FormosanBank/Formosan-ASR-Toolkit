@@ -14,13 +14,13 @@ from collections import defaultdict
 from itertools import product
 from pathlib import Path
 
-import jiwer
 import numpy as np
 import soundfile as sf
 import torch
 from transformers import AutoFeatureExtractor, AutoModelForCTC, Wav2Vec2CTCTokenizer
 
 from formosan_asr.data import read_jsonl
+from formosan_asr.scoring import score
 from formosan_asr.train import dev_subset
 
 ALPHAS = (0.3, 0.5, 0.8, 1.2)
@@ -56,12 +56,6 @@ def log_probs(model, feature_extractor, rows: list[dict], batch_seconds: float) 
 
 def greedy(tokenizer, lp: np.ndarray) -> str:
     return tokenizer.decode(lp.argmax(-1).tolist())
-
-
-def score(refs: list[str], hyps: list[str]) -> dict:
-    hyps = [h or "-" for h in hyps]
-    return {"cer": round(100 * jiwer.cer(refs, hyps), 2), "wer": round(100 * jiwer.wer(refs, hyps), 2),
-            "utterances": len(refs)}
 
 
 def lm_decoders(tokenizer, lm_dir: Path, languages: set[str]):

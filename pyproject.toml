@@ -2,7 +2,7 @@
 name = "formosan-asr"
 version = "0.1.0"
 description = "Speech recognition for the Formosan languages from FormosanBank audio"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 [tool.setuptools]
 packages = ["formosan_asr"]
@@ -12,7 +12,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 line-length = 120
 
 [tool.ruff.lint]
