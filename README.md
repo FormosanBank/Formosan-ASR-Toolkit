@@ -24,8 +24,8 @@ scripts/setup_env.sh
 conda activate formosan_asr
 ```
 
-Build the public dataset. This downloads all public FormosanBank audio from Hugging Face, so give it a disk with a few
-hundred GB free:
+Build the public dataset. This downloads about 100 GB of public FormosanBank audio from Hugging Face, with no account
+needed. Use a disk with 300 GB free:
 
 ```bash
 ./build_data.sh --root /data/formosan_asr
